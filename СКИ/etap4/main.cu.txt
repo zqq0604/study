@@ -1,0 +1,144 @@
+#include <iostream>
+#include <vector>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <algorithm>
+#include <mpi.h>
+#include "kernels.h"
+
+using namespace std;
+
+// Вариант 1: Треугольник A(-1,0), B(2,0), C(0,3)
+const double A1 = -1.0;
+const double B1 =  2.0;
+const double A2 =  0.0;
+const double B2 =  3.0;
+
+int M_GLOBAL = 80;
+int N_GLOBAL = 80;
+double h1, h2;
+double eps;
+const double delta = 1e-6;
+
+int rank_mpi, size_mpi;
+
+double cross(double x1, double y1, double x2, double y2, double px, double py) {
+    return (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1);
+}
+
+bool in_D(double x, double y) {
+    double c1 = cross(-1.0, 0.0,  2.0, 0.0, x, y);
+    double c2 = cross( 2.0, 0.0,  0.0, 3.0, x, y);
+    double c3 = cross( 0.0, 3.0, -1.0, 0.0, x, y);
+    return (c1 >= -1e-12) && (c2 >= -1e-12) && (c3 >= -1e-12);
+}
+
+double compute_Sij(int i_global, int j) {
+    double x_half_left  = A1 + (i_global - 0.5) * h1;
+    double x_half_right = A1 + (i_global + 0.5) * h1;
+    double y_half_bot   = A2 + (j - 0.5) * h2;
+    double y_half_top   = A2 + (j + 0.5) * h2;
+
+    int count = 0;
+    if (in_D(x_half_left,  y_half_bot)) count++;
+    if (in_D(x_half_right, y_half_bot)) count++;
+    if (in_D(x_half_left,  y_half_top)) count++;
+    if (in_D(x_half_right, y_half_top)) count++;
+    if (in_D(0.5 * (x_half_left + x_half_right), 0.5 * (y_half_bot + y_half_top))) count++;
+
+    return (static_cast<double>(count) / 5.0) * h1 * h2;
+}
+
+int main(int argc, char** argv) {
+    double t_all_start = 0.0, t_init = 0.0, t_fin = 0.0;
+    double t_kernel = 0.0, t_comm = 0.0, t_h2d = 0.0, t_d2h = 0.0;
+
+    MPI_Init(&argc, &argv);
+    t_all_start = MPI_Wtime();
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank_mpi);
+    MPI_Comm_size(MPI_COMM_WORLD, &size_mpi);
+
+    if (argc >= 3) {
+        M_GLOBAL = atoi(argv[1]);
+        N_GLOBAL = atoi(argv[2]);
+    }
+
+    h1 = (B1 - A1) / M_GLOBAL;
+    h2 = (B2 - A2) / N_GLOBAL;
+    double hmax = max(h1, h2);
+    eps = hmax * hmax;
+
+    int total_inner = M_GLOBAL - 1;
+    int local_rows = total_inner / size_mpi;
+    int rem = total_inner % size_mpi;
+
+    int start_i = (rank_mpi < rem)
+                  ? (rank_mpi * (local_rows + 1) + 1)
+                  : (rank_mpi * local_rows + rem + 1);
+    int local_M = (rank_mpi < rem) ? (local_rows + 1) : local_rows;
+    int stride = N_GLOBAL + 1;
+    size_t total_size = (size_t)(local_M + 2) * stride;
+
+    vector<double> Q(total_size, 0.0);
+    vector<double> B(total_size, 0.0);
+    vector<double> w(total_size, 0.0);
+
+    for (int i = 0; i <= local_M + 1; ++i) {
+        int i_global = start_i + i - 1;
+        double x = A1 + i_global * h1;
+        w[i * stride + 0]        = sin(x + A2);
+        w[i * stride + N_GLOBAL] = sin(x + B2);
+    }
+    if (rank_mpi == 0) {
+        for (int j = 0; j <= N_GLOBAL; ++j) {
+            double y = A2 + j * h2;
+            w[0 * stride + j] = sin(A1 + y);
+        }
+    }
+    if (rank_mpi == size_mpi - 1) {
+        for (int j = 0; j <= N_GLOBAL; ++j) {
+            double y = A2 + j * h2;
+            w[(local_M + 1) * stride + j] = sin(B1 + y);
+        }
+    }
+
+    for (int i = 1; i <= local_M; ++i) {
+        int i_global = start_i + i - 1;
+        double xc = A1 + i_global * h1;
+        for (int j = 1; j < N_GLOBAL; ++j) {
+            double yc = A2 + j * h2;
+            double S = compute_Sij(i_global, j);
+            int idx = i * stride + j;
+            Q[idx] = (h1 * h2 - S) / (h1 * h2 * eps);
+            double Fij = in_D(xc, yc) ? 1.0 : 0.0;
+            B[idx] = Fij + Q[idx] * sin(xc + yc);
+        }
+    }
+
+    gpu_init(rank_mpi, local_M, N_GLOBAL, Q.data(), B.data(), w.data(), &t_h2d);
+    t_init = MPI_Wtime() - t_all_start;
+
+    MPI_Barrier(MPI_COMM_WORLD);
+    double t_solve_start = MPI_Wtime();
+    int iter_num = gpu_cg_solve(local_M, N_GLOBAL, h1, h2, delta,
+                                rank_mpi, size_mpi,
+                                &t_kernel, &t_comm, &t_h2d, &t_d2h);
+    double t_solve = MPI_Wtime() - t_solve_start;
+
+    double t_fin_start = MPI_Wtime();
+    gpu_get_solution(local_M, N_GLOBAL, w.data(), &t_d2h);
+    gpu_free();
+    t_fin = MPI_Wtime() - t_fin_start;
+
+    double t_total = MPI_Wtime() - t_all_start;
+
+    if (rank_mpi == 0) {
+        printf("M=%d N=%d procs=%d iter=%d total=%.5lf solve=%.5lf init=%.5lf kernel=%.5lf comm=%.5lf h2d=%.5lf d2h=%.5lf finalize=%.5lf\n",
+               M_GLOBAL, N_GLOBAL, size_mpi, iter_num,
+               t_total, t_solve, t_init, t_kernel, t_comm, t_h2d, t_d2h, t_fin);
+    }
+
+    MPI_Finalize();
+    return 0;
+}

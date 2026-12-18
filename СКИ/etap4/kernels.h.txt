@@ -1,0 +1,23 @@
+#ifndef KERNELS_H
+#define KERNELS_H
+
+#ifdef __cplusplus
+extern C {
+#endif
+
+void gpu_init(int rank, int local_M, int N_global,
+              const double h_Q, const double h_B, const double h_w,
+              double t_h2d);
+
+int gpu_cg_solve(int local_M, int N_global, double h1, double h2, double delta,
+                 int rank, int size_mpi,
+                 double t_kernel, double t_comm, double t_h2d, double t_d2h);
+
+void gpu_get_solution(int local_M, int N_global, double h_w, double t_d2h);
+void gpu_free();
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

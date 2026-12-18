@@ -1,0 +1,25 @@
+content = """ARCH = sm_60
+HOST_COMP = mpicc
+
+NVCC = nvcc
+NVCC_FLAGS = -O3 -arch=$(ARCH) -ccbin $(HOST_COMP)
+HOST_FLAGS = -O3 -Wall
+
+TARGET = poisson_mpi_cuda
+
+all: $(TARGET)
+
+main.o: main.cpp kernels.h
+\t$(HOST_COMP) $(HOST_FLAGS) -c main.cpp -o main.o
+
+kernels.o: kernels.cu kernels.h
+\t$(NVCC) $(NVCC_FLAGS) -c kernels.cu -o kernels.o
+
+$(TARGET): main.o kernels.o
+\t$(NVCC) $(NVCC_FLAGS) main.o kernels.o -o $(TARGET) -lstdc++ -lm
+
+clean:
+\trm -f *.o $(TARGET)
+"""
+with open("Makefile", "w") as f:
+    f.write(content)
