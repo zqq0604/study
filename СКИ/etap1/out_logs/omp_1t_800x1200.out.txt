@@ -1,0 +1,42 @@
+Sender: LSF System <lsfadmin@polus-c3-ib.bmc.hpc.cs.msu.ru>
+Subject: Job 1601643: <export OMP_NUM_THREADS=1; ./omp 800 1200> in cluster <MSUCluster> Done
+
+Job <export OMP_NUM_THREADS=1; ./omp 800 1200> was submitted from host <polus-ib.bmc.hpc.cs.msu.ru> by user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Mon Oct 26 21:57:45 2026
+Job was executed on host(s) <polus-c3-ib.bmc.hpc.cs.msu.ru>, in queue <short>, as user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Mon Oct 26 21:57:45 2026
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the home directory.
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16/lab1> was used as the working directory.
+Started at Mon Oct 26 21:57:45 2026
+Terminated at Mon Oct 26 21:59:12 2026
+Results reported at Mon Oct 26 21:59:12 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+export OMP_NUM_THREADS=1; ./omp 800 1200
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   85.51 sec.
+    Max Memory :                                 64 MB
+    Average Memory :                             52.40 MB
+    Total Requested Memory :                     -
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              3
+    Max Threads :                                4
+    Run time :                                   92 sec.
+    Turnaround time :                            87 sec.
+
+The output (if any) follows:
+
+OMP_MAX_THREADS(default): 1
+M=800 N=1200 iterations=1564 time_sec=83.3186
+
+
+PS:
+
+Read file <omp_1t_800x1200.err> for stderr output of this job.
