@@ -1,0 +1,308 @@
+s#include <cuda_runtime.h>
+#include <mpi.h>
+#include <cstdio>
+#include <cmath>
+#include <vector>
+#include "kernels.h"
+
+#define SAFE_CALL(call) do {                                   \
+    cudaError_t err = call;                                    \
+    if (err != cudaSuccess) {                                  \
+        fprintf(stderr, "CUDA error at %s:%d: %s\n",           \
+                __FILE__, __LINE__, cudaGetErrorString(err));  \
+        MPI_Abort(MPI_COMM_WORLD, err);                        \
+    }                                                          \
+} while (0)
+
+__device__ double atomicAdd_double(double* address, double val) {
+#if __CUDA_ARCH__ >= 600
+    return atomicAdd(address, val);
+#else
+    unsigned long long int* address_as_ull = (unsigned long long int*)address;
+    unsigned long long int old = *address_as_ull, assumed;
+    do {
+        assumed = old;
+        old = atomicCAS(address_as_ull, assumed,
+                        __double_as_longlong(val + __longlong_as_double(assumed)));
+    } while (assumed != old);
+    return __longlong_as_double(old);
+#endif
+}
+
+static double *d_Q, *d_B, *d_w, *d_w_old, *d_r, *d_z, *d_p, *d_Aw;
+static double *d_dot;
+
+__global__ void kernel_apply_A(const double* w, const double* Q, double* Aw,
+                               int local_M, int N_global, double inv_h1_2, double inv_h2_2) {
+    int j = blockIdx.x * blockDim.x + threadIdx.x + 1;
+    int i = blockIdx.y * blockDim.y + threadIdx.y + 1;
+    int stride = N_global + 1;
+    if (i <= local_M && j < N_global) {
+        int idx = i * stride + j;
+        double lapl = (w[idx - stride] - 2.0 * w[idx] + w[idx + stride]) * inv_h1_2
+                    + (w[idx - 1]      - 2.0 * w[idx] + w[idx + 1])      * inv_h2_2;
+        Aw[idx] = -lapl + Q[idx] * w[idx];
+    }
+}
+
+__global__ void kernel_sub_B_Aw(const double* B, const double* Aw, double* r,
+                                int local_M, int N_global) {
+    int j = blockIdx.x * blockDim.x + threadIdx.x + 1;
+    int i = blockIdx.y * blockDim.y + threadIdx.y + 1;
+    int stride = N_global + 1;
+    if (i <= local_M && j < N_global) {
+        int idx = i * stride + j;
+        r[idx] = B[idx] - Aw[idx];
+    }
+}
+
+__global__ void kernel_precond(const double* r, const double* Q, double* z,
+                               int local_M, int N_global, double diag_base) {
+    int j = blockIdx.x * blockDim.x + threadIdx.x + 1;
+    int i = blockIdx.y * blockDim.y + threadIdx.y + 1;
+    int stride = N_global + 1;
+    if (i <= local_M && j < N_global) {
+        int idx = i * stride + j;
+        z[idx] = r[idx] / (diag_base + Q[idx]);
+    }
+}
+
+__global__ void kernel_dot(const double* u, const double* v, double* out,
+                           int local_M, int N_global, double h1h2) {
+    int j = blockIdx.x * blockDim.x + threadIdx.x + 1;
+    int i = blockIdx.y * blockDim.y + threadIdx.y + 1;
+    int stride = N_global + 1;
+    if (i <= local_M && j < N_global) {
+        int idx = i * stride + j;
+        atomicAdd_double(out, h1h2 * u[idx] * v[idx]);
+    }
+}
+
+__global__ void kernel_update_w_and_norm(double* w, const double* w_old, const double* p,
+                                         double alpha, double* norm2_out,
+                                         int local_M, int N_global, double h1h2) {
+    int j = blockIdx.x * blockDim.x + threadIdx.x + 1;
+    int i = blockIdx.y * blockDim.y + threadIdx.y + 1;
+    int stride = N_global + 1;
+    if (i <= local_M && j < N_global) {
+        int idx = i * stride + j;
+        double nw = w[idx] + alpha * p[idx];
+        w[idx] = nw;
+        double d = nw - w_old[idx];
+        atomicAdd_double(norm2_out, h1h2 * d * d);
+    }
+}
+
+__global__ void kernel_axpy(double* y, const double* x, double a,
+                            int local_M, int N_global) {
+    int j = blockIdx.x * blockDim.x + threadIdx.x + 1;
+    int i = blockIdx.y * blockDim.y + threadIdx.y + 1;
+    int stride = N_global + 1;
+    if (i <= local_M && j < N_global) {
+        int idx = i * stride + j;
+        y[idx] += a * x[idx];
+    }
+}
+
+__global__ void kernel_update_p(double* p, const double* z, double beta,
+                                int local_M, int N_global) {
+    int j = blockIdx.x * blockDim.x + threadIdx.x + 1;
+    int i = blockIdx.y * blockDim.y + threadIdx.y + 1;
+    int stride = N_global + 1;
+    if (i <= local_M && j < N_global) {
+        int idx = i * stride + j;
+        p[idx] = z[idx] + beta * p[idx];
+    }
+}
+
+static void exchange_halo_gpu(double* d_arr, int local_M, int N_global,
+                              int rank, int size_mpi,
+                              double* h_send_top, double* h_send_bot,
+                              double* h_recv_top, double* h_recv_bot,
+                              double* t_d2h, double* t_h2d, double* t_comm) {
+    int stride = N_global + 1;
+    size_t row_bytes = (size_t)stride * sizeof(double);
+    double t0;
+
+    if (rank > 0) {
+        t0 = MPI_Wtime();
+        SAFE_CALL(cudaMemcpy(h_send_top, d_arr + 1 * stride, row_bytes, cudaMemcpyDeviceToHost));
+        *t_d2h += MPI_Wtime() - t0;
+    }
+    if (rank < size_mpi - 1) {
+        t0 = MPI_Wtime();
+        SAFE_CALL(cudaMemcpy(h_send_bot, d_arr + local_M * stride, row_bytes, cudaMemcpyDeviceToHost));
+        *t_d2h += MPI_Wtime() - t0;
+    }
+
+    MPI_Status st;
+    t0 = MPI_Wtime();
+    if (rank > 0) {
+        MPI_Sendrecv(h_send_top, stride, MPI_DOUBLE, rank - 1, 0,
+                     h_recv_top, stride, MPI_DOUBLE, rank - 1, 1,
+                     MPI_COMM_WORLD, &st);
+    }
+    if (rank < size_mpi - 1) {
+        MPI_Sendrecv(h_send_bot, stride, MPI_DOUBLE, rank + 1, 1,
+                     h_recv_bot, stride, MPI_DOUBLE, rank + 1, 0,
+                     MPI_COMM_WORLD, &st);
+    }
+    *t_comm += MPI_Wtime() - t0;
+
+    if (rank > 0) {
+        t0 = MPI_Wtime();
+        SAFE_CALL(cudaMemcpy(d_arr + 0 * stride, h_recv_top, row_bytes, cudaMemcpyHostToDevice));
+        *t_h2d += MPI_Wtime() - t0;
+    }
+    if (rank < size_mpi - 1) {
+        t0 = MPI_Wtime();
+        SAFE_CALL(cudaMemcpy(d_arr + (local_M + 1) * stride, h_recv_bot, row_bytes, cudaMemcpyHostToDevice));
+        *t_h2d += MPI_Wtime() - t0;
+    }
+}
+
+static double dot_gpu(const double* u, const double* v, int local_M, int N_global,
+                      double h1h2, dim3 grid, dim3 block,
+                      double* t_kernel, double* t_d2h, double* t_comm) {
+    double t0 = MPI_Wtime();
+    SAFE_CALL(cudaMemset(d_dot, 0, sizeof(double)));
+    kernel_dot<<<grid, block>>>(u, v, d_dot, local_M, N_global, h1h2);
+    SAFE_CALL(cudaDeviceSynchronize());
+    *t_kernel += MPI_Wtime() - t0;
+
+    double local_res = 0.0, global_res = 0.0;
+    t0 = MPI_Wtime();
+    SAFE_CALL(cudaMemcpy(&local_res, d_dot, sizeof(double), cudaMemcpyDeviceToHost));
+    *t_d2h += MPI_Wtime() - t0;
+
+    t0 = MPI_Wtime();
+    MPI_Allreduce(&local_res, &global_res, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    *t_comm += MPI_Wtime() - t0;
+    return global_res;
+}
+
+extern "C" void gpu_init(int rank, int local_M, int N_global,
+                         const double* h_Q, const double* h_B, const double* h_w,
+                         double* t_h2d) {
+    int num_dev = 0;
+    SAFE_CALL(cudaGetDeviceCount(&num_dev));
+    SAFE_CALL(cudaSetDevice(rank % num_dev));
+
+    size_t bytes = (size_t)(local_M + 2) * (N_global + 1) * sizeof(double);
+    SAFE_CALL(cudaMalloc(&d_Q, bytes));
+    SAFE_CALL(cudaMalloc(&d_B, bytes));
+    SAFE_CALL(cudaMalloc(&d_w, bytes));
+    SAFE_CALL(cudaMalloc(&d_w_old, bytes));
+    SAFE_CALL(cudaMalloc(&d_r, bytes));
+    SAFE_CALL(cudaMalloc(&d_z, bytes));
+    SAFE_CALL(cudaMalloc(&d_p, bytes));
+    SAFE_CALL(cudaMalloc(&d_Aw, bytes));
+    SAFE_CALL(cudaMalloc(&d_dot, sizeof(double)));
+
+    SAFE_CALL(cudaMemset(d_r, 0, bytes));
+    SAFE_CALL(cudaMemset(d_z, 0, bytes));
+    SAFE_CALL(cudaMemset(d_p, 0, bytes));
+    SAFE_CALL(cudaMemset(d_Aw, 0, bytes));
+
+    double t0 = MPI_Wtime();
+    SAFE_CALL(cudaMemcpy(d_Q, h_Q, bytes, cudaMemcpyHostToDevice));
+    SAFE_CALL(cudaMemcpy(d_B, h_B, bytes, cudaMemcpyHostToDevice));
+    SAFE_CALL(cudaMemcpy(d_w, h_w, bytes, cudaMemcpyHostToDevice));
+    SAFE_CALL(cudaMemcpy(d_w_old, h_w, bytes, cudaMemcpyHostToDevice));
+    *t_h2d += MPI_Wtime() - t0;
+}
+
+extern "C" int gpu_cg_solve(int local_M, int N_global, double h1, double h2, double delta,
+                            int rank, int size_mpi,
+                            double* t_kernel, double* t_comm, double* t_h2d, double* t_d2h) {
+    double inv_h1_2 = 1.0 / (h1 * h1);
+    double inv_h2_2 = 1.0 / (h2 * h2);
+    double diag_base = 2.0 * inv_h1_2 + 2.0 * inv_h2_2;
+    double h1h2 = h1 * h2;
+    size_t bytes = (size_t)(local_M + 2) * (N_global + 1) * sizeof(double);
+    int stride = N_global + 1;
+
+    dim3 block(32, 8);
+    dim3 grid((N_global - 1 + block.x - 1) / block.x,
+              (local_M + block.y - 1) / block.y);
+
+    std::vector<double> h_send_top(stride), h_send_bot(stride), h_recv_top(stride), h_recv_bot(stride);
+
+    exchange_halo_gpu(d_w, local_M, N_global, rank, size_mpi,
+                      h_send_top.data(), h_send_bot.data(), h_recv_top.data(), h_recv_bot.data(),
+                      t_d2h, t_h2d, t_comm);
+
+    double t0 = MPI_Wtime();
+    kernel_apply_A<<<grid, block>>>(d_w, d_Q, d_Aw, local_M, N_global, inv_h1_2, inv_h2_2);
+    kernel_sub_B_Aw<<<grid, block>>>(d_B, d_Aw, d_r, local_M, N_global);
+    kernel_precond<<<grid, block>>>(d_r, d_Q, d_z, local_M, N_global, diag_base);
+    SAFE_CALL(cudaMemcpy(d_p, d_z, bytes, cudaMemcpyDeviceToDevice));
+    SAFE_CALL(cudaDeviceSynchronize());
+    *t_kernel += MPI_Wtime() - t0;
+
+    double rz_old = dot_gpu(d_z, d_r, local_M, N_global, h1h2, grid, block, t_kernel, t_d2h, t_comm);
+
+    int iter = 0;
+    for (;;) {
+        iter++;
+        exchange_halo_gpu(d_p, local_M, N_global, rank, size_mpi,
+                          h_send_top.data(), h_send_bot.data(), h_recv_top.data(), h_recv_bot.data(),
+                          t_d2h, t_h2d, t_comm);
+
+        t0 = MPI_Wtime();
+        kernel_apply_A<<<grid, block>>>(d_p, d_Q, d_Aw, local_M, N_global, inv_h1_2, inv_h2_2);
+        SAFE_CALL(cudaDeviceSynchronize());
+        *t_kernel += MPI_Wtime() - t0;
+
+        double Ap_p = dot_gpu(d_Aw, d_p, local_M, N_global, h1h2, grid, block, t_kernel, t_d2h, t_comm);
+        double alpha = rz_old / Ap_p;
+
+        t0 = MPI_Wtime();
+        SAFE_CALL(cudaMemset(d_dot, 0, sizeof(double)));
+        kernel_update_w_and_norm<<<grid, block>>>(d_w, d_w_old, d_p, alpha, d_dot, local_M, N_global, h1h2);
+        SAFE_CALL(cudaDeviceSynchronize());
+        *t_kernel += MPI_Wtime() - t0;
+
+        double local_norm2 = 0.0, global_norm2 = 0.0;
+        t0 = MPI_Wtime();
+        SAFE_CALL(cudaMemcpy(&local_norm2, d_dot, sizeof(double), cudaMemcpyDeviceToHost));
+        *t_d2h += MPI_Wtime() - t0;
+
+        t0 = MPI_Wtime();
+        MPI_Allreduce(&local_norm2, &global_norm2, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+        *t_comm += MPI_Wtime() - t0;
+
+        if (sqrt(global_norm2) < delta) break;
+
+        t0 = MPI_Wtime();
+        kernel_axpy<<<grid, block>>>(d_r, d_Aw, -alpha, local_M, N_global);
+        SAFE_CALL(cudaMemcpy(d_w_old, d_w, bytes, cudaMemcpyDeviceToDevice));
+        kernel_precond<<<grid, block>>>(d_r, d_Q, d_z, local_M, N_global, diag_base);
+        SAFE_CALL(cudaDeviceSynchronize());
+        *t_kernel += MPI_Wtime() - t0;
+
+        double rz_new = dot_gpu(d_z, d_r, local_M, N_global, h1h2, grid, block, t_kernel, t_d2h, t_comm);
+        double beta = rz_new / rz_old;
+
+        t0 = MPI_Wtime();
+        kernel_update_p<<<grid, block>>>(d_p, d_z, beta, local_M, N_global);
+        SAFE_CALL(cudaDeviceSynchronize());
+        *t_kernel += MPI_Wtime() - t0;
+
+        rz_old = rz_new;
+    }
+    return iter;
+}
+
+extern "C" void gpu_get_solution(int local_M, int N_global, double* h_w, double* t_d2h) {
+    size_t bytes = (size_t)(local_M + 2) * (N_global + 1) * sizeof(double);
+    double t0 = MPI_Wtime();
+    SAFE_CALL(cudaMemcpy(h_w, d_w, bytes, cudaMemcpyDeviceToHost));
+    *t_d2h += MPI_Wtime() - t0;
+}
+
+extern "C" void gpu_free() {
+    cudaFree(d_Q); cudaFree(d_B); cudaFree(d_w); cudaFree(d_w_old);
+    cudaFree(d_r); cudaFree(d_z); cudaFree(d_p); cudaFree(d_Aw);
+    cudaFree(d_dot);
+}

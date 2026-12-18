@@ -1,0 +1,53 @@
+Sender: LSF System <lsfadmin@polus-c3-ib.bmc.hpc.cs.msu.ru>
+Subject: Job 1667597: <v1_gpu_big> in cluster <MSUCluster> Done
+
+Job <v1_gpu_big> was submitted from host <polus-ib.bmc.hpc.cs.msu.ru> by user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Thu Dec 17 23:32:25 2026
+Job was executed on host(s) <2*polus-c3-ib.bmc.hpc.cs.msu.ru>, in queue <short>, as user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Thu Dec 17 23:32:26 2026
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the home directory.
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16/gpu_task_v1> was used as the working directory.
+Started at Thu Dec 17 23:32:26 2026
+Terminated at Thu Dec 17 23:38:27 2026
+Results reported at Thu Dec 17 23:38:27 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+#BSUB -J v1_gpu_big
+#BSUB -o out_big_%J.txt
+#BSUB -e err_big_%J.txt
+#BSUB -W 00:15
+#BSUB -n 2
+#BSUB -R "span[ptile=2]"
+#BSUB -gpu "num=2:mode=exclusive_process"
+
+mpirun -np 1 ./poisson_mpi_cuda 8000 8000
+mpirun -np 2 ./poisson_mpi_cuda 8000 8000
+
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   482.64 sec.
+    Max Memory :                                 1523 MB
+    Average Memory :                             1478.25 MB
+    Total Requested Memory :                     -
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              6
+    Max Threads :                                18
+    Run time :                                   362 sec.
+    Turnaround time :                            362 sec.
+
+The output (if any) follows:
+
+M=8000 N=8000 procs=1 iter=9748 total=233.91509 solve=220.39440 init=13.28359 kernel=218.99414 comm=0.07182 h2d=0.81819 d2h=1.52177 finalize=0.23707
+M=8000 N=8000 procs=2 iter=9748 total=124.39963 solve=114.72085 init=9.53915 kernel=110.95682 comm=1.83611 h2d=0.96931 d2h=1.52584 finalize=0.13926
+
+
+PS:
+
+Read file <err_big_1667597.txt> for stderr output of this job.

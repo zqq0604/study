@@ -1,0 +1,53 @@
+Sender: LSF System <lsfadmin@polus-c3-ib.bmc.hpc.cs.msu.ru>
+Subject: Job 1667592: <v1_gpu> in cluster <MSUCluster> Done
+
+Job <v1_gpu> was submitted from host <polus-ib.bmc.hpc.cs.msu.ru> by user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Thu Dec 17 23:29:03 2026
+Job was executed on host(s) <2*polus-c3-ib.bmc.hpc.cs.msu.ru>, in queue <short>, as user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Thu Dec 17 23:29:04 2026
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the home directory.
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16/gpu_task_v1> was used as the working directory.
+Started at Thu Dec 17 23:29:04 2026
+Terminated at Thu Dec 17 23:29:59 2026
+Results reported at Thu Dec 17 23:29:59 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+#BSUB -J v1_gpu
+#BSUB -o out_gpu_%J.txt
+#BSUB -e err_gpu_%J.txt
+#BSUB -W 00:10
+#BSUB -n 2
+#BSUB -R "span[ptile=2]"
+#BSUB -gpu "num=2:mode=exclusive_process"
+
+mpirun -np 1 ./poisson_mpi_cuda 4000 4000
+mpirun -np 2 ./poisson_mpi_cuda 4000 4000
+
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   73.46 sec.
+    Max Memory :                                 425 MB
+    Average Memory :                             370.60 MB
+    Total Requested Memory :                     -
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              6
+    Max Threads :                                18
+    Run time :                                   57 sec.
+    Turnaround time :                            56 sec.
+
+The output (if any) follows:
+
+M=4000 N=4000 procs=1 iter=5299 total=34.78752 solve=31.24620 init=3.48362 kernel=30.80022 comm=0.01703 h2d=0.21824 d2h=0.47043 finalize=0.05767
+M=4000 N=4000 procs=2 iter=5299 total=18.95699 solve=17.14007 init=1.70609 kernel=16.23027 comm=0.23820 h2d=0.23249 d2h=0.55426 finalize=0.03341
+
+
+PS:
+
+Read file <err_gpu_1667592.txt> for stderr output of this job.
