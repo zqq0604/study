@@ -1,0 +1,56 @@
+Sender: LSF System <lsfadmin@polus-c4-ib.bmc.hpc.cs.msu.ru>
+Subject: Job 1668771: <v1_hyb_800> in cluster <MSUCluster> Done
+
+Job <v1_hyb_800> was submitted from host <polus-ib.bmc.hpc.cs.msu.ru> by user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Fri Dec 18 12:14:16 2026
+Job was executed on host(s) <4*polus-c4-ib.bmc.hpc.cs.msu.ru>, in queue <short>, as user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Fri Dec 18 12:20:05 2026
+                            <12*polus-c2-ib.bmc.hpc.cs.msu.ru>
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the home directory.
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16/mpi_omp_v1> was used as the working directory.
+Started at Fri Dec 18 12:20:05 2026
+Terminated at Fri Dec 18 12:22:24 2026
+Results reported at Fri Dec 18 12:22:24 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+#BSUB -J v1_hyb_800
+#BSUB -o out_hyb_800_%J.txt
+#BSUB -e err_hyb_800_%J.txt
+#BSUB -W 00:15
+#BSUB -n 16
+
+for nt in 1 2 4 8; do
+    export OMP_NUM_THREADS=$nt
+    mpirun -np 4 ./poisson_mpi_omp 800 1200
+done
+
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   1102.59 sec.
+    Max Memory :                                 127 MB
+    Average Memory :                             120.15 MB
+    Total Requested Memory :                     -
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              8
+    Max Threads :                                50
+    Run time :                                   139 sec.
+    Turnaround time :                            488 sec.
+
+The output (if any) follows:
+
+M=800 N=1200 procs=4 threads=1 iterations=1564 time_sec=40.01557
+M=800 N=1200 procs=4 threads=2 iterations=1564 time_sec=22.85437
+M=800 N=1200 procs=4 threads=4 iterations=1564 time_sec=26.14524
+M=800 N=1200 procs=4 threads=8 iterations=1564 time_sec=45.83531
+
+
+PS:
+
+Read file <err_hyb_800_1668771.txt> for stderr output of this job.
