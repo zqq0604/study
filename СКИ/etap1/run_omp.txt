@@ -1,0 +1,13 @@
+# Сетка 400 × 600
+bsub -n 1 -W 00:20 -o omp_1t_400x600.out -e omp_1t_400x600.err "export OMP_NUM_THREADS=1; ./omp 400 600"
+bsub -n 1 -W 00:20 -o omp_2t_400x600.out -e omp_2t_400x600.err "export OMP_NUM_THREADS=2; ./omp 400 600"
+bsub -n 1 -W 00:20 -o omp_4t_400x600.out -e omp_4t_400x600.err "export OMP_NUM_THREADS=4; ./omp 400 600"
+bsub -n 2 -W 00:20 -o omp_8t_400x600_new.out -e omp_8t_400x600_new.err "export OMP_NUM_THREADS=8; ./omp 400 600"
+bsub -n 3 -W 00:20 -o omp_16t_400x600_new.out -e omp_16t_400x600_new.err "export OMP_NUM_THREADS=16; ./omp 400 600"
+
+# Сетка 800 × 1200
+bsub -n 1 -W 00:30 -o omp_1t_800x1200.out -e omp_1t_800x1200.err "export OMP_NUM_THREADS=1; ./omp 800 1200"
+bsub -n 1 -W 00:30 -o omp_4t_800x1200.out -e omp_4t_800x1200.err "export OMP_NUM_THREADS=4; ./omp 800 1200"
+bsub -n 2 -W 00:30 -o omp_8t_800x1200_new.out -e omp_8t_800x1200_new.err "export OMP_NUM_THREADS=8; ./omp 800 1200"
+bsub -n 3 -W 00:30 -o omp_16t_800x1200_new.out -e omp_16t_800x1200_new.err "export OMP_NUM_THREADS=16; ./omp 800 1200"
+bsub -n 5 -W 00:30 -o omp_32t_800x1200_new.out -e omp_32t_800x1200_new.err "export OMP_NUM_THREADS=32; ./omp 800 1200"
