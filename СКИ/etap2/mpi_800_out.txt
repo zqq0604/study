@@ -1,0 +1,213 @@
+Sender: LSF System <lsfadmin@polus-c2-ib.bmc.hpc.cs.msu.ru>
+Subject: Job 1628190: <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> in cluster <MSUCluster> Done
+
+Job <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> was submitted from host <polus-ib.bmc.hpc.cs.msu.ru> by user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:01:52 2026
+Job was executed on host(s) <polus-c2-ib.bmc.hpc.cs.msu.ru>, in queue <normal>, as user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:01:54 2026
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the home directory.
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the working directory.
+Started at Wed Nov 25 20:01:54 2026
+Terminated at Wed Nov 25 20:02:13 2026
+Results reported at Wed Nov 25 20:02:13 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   338.96 sec.
+    Max Memory :                                 356 MB
+    Average Memory :                             285.00 MB
+    Total Requested Memory :                     -
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              23
+    Max Threads :                                85
+    Run time :                                   25 sec.
+    Turnaround time :                            21 sec.
+
+The output (if any) follows:
+
+M=800 N=1200 iterations=1564 time_sec=16.35136
+
+
+PS:
+
+Read file <mpi_1p_800x1200.err> for stderr output of this job.
+
+Sender: LSF System <lsfadmin@polus-c2-ib.bmc.hpc.cs.msu.ru>
+Subject: Job 1628191: <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> in cluster <MSUCluster> Done
+
+Job <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> was submitted from host <polus-ib.bmc.hpc.cs.msu.ru> by user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:01:52 2026
+Job was executed on host(s) <4*polus-c2-ib.bmc.hpc.cs.msu.ru>, in queue <normal>, as user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:01:54 2026
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the home directory.
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the working directory.
+Started at Wed Nov 25 20:01:54 2026
+Terminated at Wed Nov 25 20:02:12 2026
+Results reported at Wed Nov 25 20:02:12 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   344.16 sec.
+    Max Memory :                                 356 MB
+    Average Memory :                             285.60 MB
+    Total Requested Memory :                     -
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              23
+    Max Threads :                                85
+    Run time :                                   25 sec.
+    Turnaround time :                            20 sec.
+
+The output (if any) follows:
+
+M=800 N=1200 iterations=1564 time_sec=16.34433
+
+
+PS:
+
+Read file <mpi_4p_800x1200.err> for stderr output of this job.
+
+
+Sender: LSF System <lsfadmin@polus-c2-ib.bmc.hpc.cs.msu.ru>
+Subject: Job 1628192: <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> in cluster <MSUCluster> Done
+
+Job <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> was submitted from host <polus-ib.bmc.hpc.cs.msu.ru> by user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:01:52 2026
+Job was executed on host(s) <8*polus-c2-ib.bmc.hpc.cs.msu.ru>, in queue <normal>, as user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:01:54 2026
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the home directory.
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the working directory.
+Started at Wed Nov 25 20:01:54 2026
+Terminated at Wed Nov 25 20:02:14 2026
+Results reported at Wed Nov 25 20:02:14 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   345.46 sec.
+    Max Memory :                                 355 MB
+    Average Memory :                             284.60 MB
+    Total Requested Memory :                     -
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              23
+    Max Threads :                                85
+    Run time :                                   25 sec.
+    Turnaround time :                            22 sec.
+
+The output (if any) follows:
+
+M=800 N=1200 iterations=1564 time_sec=16.50469
+
+
+PS:
+
+Read file <mpi_8p_800x1200.err> for stderr output of this job.
+
+Sender: LSF System <lsfadmin@polus-c2-ib.bmc.hpc.cs.msu.ru>
+Subject: Job 1628193: <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> in cluster <MSUCluster> Done
+
+Job <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> was submitted from host <polus-ib.bmc.hpc.cs.msu.ru> by user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:01:52 2026
+Job was executed on host(s) <7*polus-c2-ib.bmc.hpc.cs.msu.ru>, in queue <normal>, as user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:01:54 2026
+                            <9*polus-c3-ib.bmc.hpc.cs.msu.ru>
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the home directory.
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the working directory.
+Started at Wed Nov 25 20:01:54 2026
+Terminated at Wed Nov 25 20:02:13 2026
+Results reported at Wed Nov 25 20:02:13 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   343.16 sec.
+    Max Memory :                                 355 MB
+    Average Memory :                             284.60 MB
+    Total Requested Memory :                     -
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              23
+    Max Threads :                                85
+    Run time :                                   25 sec.
+    Turnaround time :                            21 sec.
+
+The output (if any) follows:
+
+M=800 N=1200 iterations=1564 time_sec=16.39260
+
+
+PS:
+
+Read file <mpi_16p_800x1200.err> for stderr output of this job.
+
+Sender: LSF System <lsfadmin@polus-c3-ib.bmc.hpc.cs.msu.ru>
+Subject: Job 1628194: <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> in cluster <MSUCluster> Done
+
+Job <module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200> was submitted from host <polus-ib.bmc.hpc.cs.msu.ru> by user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:01:54 2026
+Job was executed on host(s) <19*polus-c3-ib.bmc.hpc.cs.msu.ru>, in queue <normal>, as user <edu-cmc-skmodel26-611-16> in cluster <MSUCluster> at Wed Nov 25 20:02:14 2026
+                            <13*polus-c2-ib.bmc.hpc.cs.msu.ru>
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the home directory.
+</home_edu/edu-cmc-skmodel26-611/edu-cmc-skmodel26-611-16> was used as the working directory.
+Started at Wed Nov 25 20:02:14 2026
+Terminated at Wed Nov 25 20:02:25 2026
+Results reported at Wed Nov 25 20:02:25 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+module load mpi/openmpi-ppc64le; mpirun ./mpi 800 1200
+------------------------------------------------------------
+
+Successfully completed.
+
+Resource usage summary:
+
+    CPU time :                                   161.80 sec.
+    Max Memory :                                 355 MB
+    Average Memory :                             266.50 MB
+    Total Requested Memory :                     -
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              23
+    Max Threads :                                85
+    Run time :                                   11 sec.
+    Turnaround time :                            31 sec.
+
+The output (if any) follows:
+
+M=800 N=1200 iterations=1564 time_sec=7.69765
+
+
+PS:
+
+Read file <mpi_32p_800x1200.err> for stderr output of this job.
+
